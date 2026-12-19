@@ -23,3 +23,21 @@ test("Serialize competing updates and isolate schools", async () => {
   const db = await globalThis.portfolioDB;
   await (db.close ? db.close() : db.end());
 });
+test("Additional workflow and state changes", () => {
+  const state = seed("oak");
+  const n = apply(state, {
+    type: "match",
+    ledger: "5555,250",
+    text: "5555,250",
+    version: 0,
+  });
+  assert.equal(n.report[0].status, "Matched");
+  assert.throws(() =>
+    apply(state, {
+      type: "match",
+      ledger: "5555,250\n5555,300",
+      text: "5555,250",
+      version: 0,
+    }),
+  );
+});

@@ -23,6 +23,22 @@ export function apply(source, a) {
   const s = structuredClone(source);
   switch (a.type) {
     case "match":
+      if (a.ledger != null) {
+        if (typeof a.ledger !== "string" || a.ledger.length > 3500)
+          throw Error("Invalid ledger.");
+        const ids = new Set();
+        s.bills = a.ledger
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => {
+            const m = /^(\d{4,8}),(\d{1,7})$/.exec(line.trim());
+            if (!m || ids.has(+m[1]) || +m[2] < 1)
+              throw Error("Invalid ledger.");
+            ids.add(+m[1]);
+            return { id: +m[1], amount: +m[2], paid: true };
+          });
+      }
+      s.feed = a.text;
       reconcile(s, a.text);
       break;
     default:

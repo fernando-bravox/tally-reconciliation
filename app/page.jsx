@@ -1,4 +1,5 @@
 "use client";
+import { LanguageProvider, Languages, useLocale } from "./locale.jsx";
 import React, { useState, useEffect } from "react";
 import { ArrowLeft, ArrowUpRight, ArrowDownLeft, ScanLine } from "lucide-react";
 import { seed, apply } from "../projects/domain.js";
@@ -9,10 +10,11 @@ const config = [
   ScanLine,
   "#80e4ef",
 ];
-const money = (n) =>
-  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
-    n / 100,
-  );
+const formatAmount = (n, lang) =>
+  new Intl.NumberFormat(lang === "es" ? "es-EC" : "en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(n / 100);
 const sum = (rows) => rows.reduce((t, b) => t + b.amount, 0);
 const sample = "4101,3250\n4102,7500\n4104,1000";
 function Art({ i }) {
@@ -87,55 +89,100 @@ function Art({ i }) {
   );
 }
 function Summary({ i, title, value, caption }) {
+  const { t, lang } = useLocale();
+  const money = (n) => formatAmount(n, lang);
   return (
     <div className="hero">
       <Art i={i} />
-      <small>{title}</small>
+      <small>{t(title)}</small>
       <strong>{value}</strong>
-      {caption}
+      {t(caption)}
     </div>
   );
 }
 function Match({ s, send }) {
+  const { t, lang } = useLocale();
+  const money = (n) => formatAmount(n, lang);
   const count = s.report.filter((r) => r.status !== "Matched").length;
   return (
     <div className="split">
       <div>
         <Summary
           i={2}
-          title="LAST COMPARISON"
-          value={count + " flagged"}
-          caption={s.report.length + " references reviewed"}
+          title={t("LAST COMPARISON")}
+          value={count + (lang === "es" ? " alertas" : " flagged")}
+          caption={
+            s.report.length +
+            (lang === "es" ? " referencias revisadas" : " references reviewed")
+          }
         />
         <form onSubmit={send("match")}>
-          <h3>Gateway export</h3>
+          <h3>{t("Paid invoices")}</h3>
           <label>
-            Invoice ID, cents · one per line
-            <textarea name="text" rows="5" defaultValue={sample} required />
+            {t("Invoice ID, cents · one per line")}
+            <textarea
+              required
+              name="ledger"
+              rows="4"
+              defaultValue={s.bills
+                .map((b) => b.id + "," + b.amount)
+                .join("\n")}
+            />
           </label>
-          <button>Compare records</button>
+          <h3>{t("Gateway export")}</h3>
+          <label>
+            {t("Invoice ID, cents \u00b7 one per line")}
+            <textarea
+              name="text"
+              rows="5"
+              defaultValue={s.feed || sample}
+              required
+            />
+          </label>
+          <button>{t("Compare records")}</button>
         </form>
       </div>
       <article>
-        <h3>Settlement report</h3>
-        <p>Compare the gateway feed with three paid invoices.</p>
+        <h3>{t("Settlement report")}</h3>
+        <p>{t("Compare the two lists to refresh the report.")}</p>
         {s.report.map((r) => (
           <div key={r.id} className="row">
             <div>
               INV-{r.id}
               <p>
-                Paid {r.expected == null ? "—" : money(r.expected)} · Feed{" "}
+                {lang === "es" ? "Pagado" : "Paid"}{" "}
+                {r.expected == null ? "—" : money(r.expected)} · {t("Feed")}{" "}
                 {r.values.map(money).join(" + ") || "—"}
               </p>
             </div>
-            <em className={r.status === "Matched" ? "" : "warn"}>{r.status}</em>
+            <em className={r.status === "Matched" ? "" : "warn"}>
+              {t(r.status)}
+            </em>
           </div>
         ))}
       </article>
     </div>
   );
 }
+function exportCsv(rows) {
+  const cell = (x) => {
+    let v = String(x);
+    if (typeof x === "string" && /^\s*[=+@-]/.test(v)) v = "'" + v;
+    return '"' + v.replaceAll('"', '""') + '"';
+  };
+  const blob = new Blob(
+    ["\ufeff" + rows.map((row) => row.map(cell).join(",")).join("\r\n")],
+    { type: "text/csv;charset=utf-8" },
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = config[0] + ".csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 function Workspace({ i, school, setSchool, offline }) {
+  const { t, lang } = useLocale();
+  const money = (n) => formatAmount(n, lang);
   const [s, set] = useState(null),
     [busy, lock] = useState(false),
     [msg, note] = useState("");
@@ -185,6 +232,7 @@ function Workspace({ i, school, setSchool, offline }) {
         credit: data.get("direction") === "Add credit",
         level: data.get("level"),
         text: data.get("text"),
+        ledger: data.get("ledger"),
         checks: [0, 1, 2].map((j) => data.has("check" + j)),
       });
       if (ok && type !== "match") form.reset();
@@ -195,11 +243,12 @@ function Workspace({ i, school, setSchool, offline }) {
   return (
     <div style={{ "--accent": color }}>
       <header>
-        <a href="https://github.com/fernando-bravox">
-          <ArrowLeft /> All projects
+        <Languages />
+        <a href="https://fernando-bravox.github.io/fernando-bravox/">
+          <ArrowLeft /> {t("All projects")}
         </a>
         <select
-          aria-label="Demo school"
+          aria-label={t("Demo school")}
           disabled={busy}
           value={school}
           onChange={(e) => setSchool(e.target.value)}
@@ -213,12 +262,32 @@ function Workspace({ i, school, setSchool, offline }) {
           <Icon />
           {name}
         </h2>
-        <small>{title.toUpperCase()}</small>
+        <small>{t(title).toUpperCase()}</small>
+        {s && (
+          <button
+            className="secondary"
+            onClick={() => {
+              const rows = [
+                ["Invoice", "Expected", "Feed", "Status"],
+                ...s.report.map((r) => [
+                  r.id,
+                  r.expected ?? "",
+                  r.values.join(" + "),
+                  t(r.status),
+                ]),
+              ];
+              rows[0] = rows[0].map(t);
+              exportCsv(rows);
+            }}
+          >
+            {t("Export CSV")}
+          </button>
+        )}
       </div>
       <div role="status">
-        {busy ? "Syncing…" : msg || "Sandbox · fictional data"}
+        {t(busy ? "Syncing…" : msg || "Sandbox · fictional data")}
         {msg && msg !== "Saved successfully" && (
-          <button onClick={() => act()}>Refresh</button>
+          <button onClick={() => act()}>{t("Refresh")}</button>
         )}
       </div>
       <fieldset disabled={busy}>
@@ -227,7 +296,16 @@ function Workspace({ i, school, setSchool, offline }) {
     </div>
   );
 }
-export default function Page({ offline = false }) {
+export default function Page(props) {
+  return (
+    <LanguageProvider>
+      <Screen {...props} />
+    </LanguageProvider>
+  );
+}
+function Screen({ offline = false }) {
+  const { t, lang } = useLocale();
+  const money = (n) => formatAmount(n, lang);
   const [school, setSchool] = useState("oak");
   return (
     <main>
@@ -238,7 +316,9 @@ export default function Page({ offline = false }) {
         offline={offline}
       />
       <footer>
-        {offline ? "Offline demo · browser storage" : "API demo · PostgreSQL"}
+        {t(
+          offline ? "Offline demo · browser storage" : "API demo · PostgreSQL",
+        )}
       </footer>
     </main>
   );
