@@ -1,0 +1,26 @@
+# Tally · Payment reconciliation
+
+**Next.js · React · Node.js · PostgreSQL**
+
+Compare the sample gateway feed. Correct the second line to 4102,8000 and add 4103,4400. The remaining unlinked record is 4104.
+
+![Tally application](preview.jpg)
+
+## Try it
+
+Download [index.html](index.html) and open it locally in a desktop browser. The standalone demo saves changes in browser storage and uses fictional data. The API edition runs separately.
+
+## Server edition
+
+Use Node.js 24. Run the following from this repository.
+
+```sh
+npm ci
+npm test
+npm run build
+npm start -- -H 127.0.0.1
+```
+
+Open http://127.0.0.1:3000. Run `npm run offline` to regenerate the standalone file. The default server uses embedded PostgreSQL via PGlite in memory. Set DATABASE_URL to a dedicated PostgreSQL instance for persistence.
+
+POST JSON to /api/demo using `{"school":"oak"}` to load a workspace. Reuse the visitor cookie and add an action with the current version to submit an update. See [examples](tests/domain.mjs) and [database transactions](app/store.js). Concurrent updates are serialized by workspace. Anonymous demo cookies are unsuitable for production authorization.
