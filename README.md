@@ -4,11 +4,13 @@
 
 Compare the sample gateway feed. Correct the second line to 4102,8000 and add 4103,4400. The remaining unlinked record is 4104.
 
+[Open live demo ↗](https://fernando-bravox.github.io/fernando-bravox/campus.html#Tally) · [All seven projects](https://fernando-bravox.github.io/fernando-bravox/)
+
 ![Tally application](preview.jpg)
 
 ## Try it
 
-Download [index.html](index.html) and open it locally in a desktop browser. The standalone demo saves changes in browser storage and uses fictional data. The API edition runs separately.
+Download [index.html](https://github.com/fernando-bravox/tally-reconciliation/raw/refs/heads/main/index.html) and open it locally in a desktop browser. The standalone demo saves changes in browser storage and uses fictional data. The API edition runs separately.
 
 ## Server edition
 
