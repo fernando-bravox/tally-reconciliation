@@ -8,7 +8,8 @@ export function seed(school) {
       { id: 4103, amount: 4400, paid: true },
     ],
   };
-  reconcile(s, "4101,3250\n4102,7500\n4104,1000");
+  s.feed = "4101,3250\n4102,7500\n4104,1000";
+  reconcile(s, s.feed);
 
   return s;
 }
@@ -22,6 +23,32 @@ export function apply(source, a) {
     throw Error("Enter a short description.");
   const s = structuredClone(source);
   switch (a.type) {
+    case "create":
+    case "update":
+    case "delete": {
+      const rows = (s.batches ??= []);
+      const index = rows.findIndex((row) => row.id === a.id);
+      const previous = rows[index];
+      if (a.type !== "create" && !previous) throw Error("Invalid record.");
+      if (a.type === "delete") {
+        rows.splice(index, 1);
+        break;
+      }
+      if (typeof a.label !== "string" || !a.label.trim() || a.label.length > 70)
+        throw Error("Enter a short description.");
+      const label = a.label.trim();
+      apply(s, {
+        version: s.version,
+        type: "match",
+        ledger: a.ledger,
+        text: a.text,
+      });
+      if (typeof a.ledger !== "string") throw Error("Invalid ledger.");
+      const fields = { label, ledger: a.ledger, text: a.text };
+      if (a.type === "create") rows.unshift({ ...fields, id: s.version + 1 });
+      else Object.assign(previous, fields);
+      break;
+    }
     case "match":
       if (a.ledger != null) {
         if (typeof a.ledger !== "string" || a.ledger.length > 3500)
