@@ -1,0 +1,10 @@
+{
+  "id": "tally",
+  "port": 4103,
+  "keys": [
+    "tally-reconciliation-oak",
+    "tally-reconciliation-bay"
+  ],
+  "cover": "../preview.jpg",
+  "app": "../index.html"
+}
