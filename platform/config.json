@@ -3,7 +3,8 @@
   "port": 4103,
   "keys": [
     "tally-reconciliation-oak",
-    "tally-reconciliation-bay"
+    "tally-reconciliation-bay",
+    "sections"
   ],
   "cover": "../preview.jpg",
   "app": "../index.html"

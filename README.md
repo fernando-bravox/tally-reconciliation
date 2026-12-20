@@ -8,6 +8,16 @@ Save, edit and delete named batches of invoice and gateway data. Open a batch wi
 
 ![Tally application](preview.jpg)
 
+## Workspace navigation
+
+**Overview** · Reconcile · Exceptions · Case reviews · Deadlines · Settlement report
+
+**Resumen** · Conciliar · Diferencias · Revisiones · Vencimientos · Liquidación
+
+Open a report row to schedule a follow-up. Search and filter the report before exporting CSV. The calendar and case reviews records are saved with the active account and workspace. Guest changes last only for the current visit.
+
+Entra desde el portafolio o usa el servidor SQLite para ver las seis secciones. El archivo HTML sin sesión mantiene la vista principal.
+
 ## Run Tally with accounts and SQLite
 
 [Download this repository as a ZIP](https://github.com/fernando-bravox/tally-reconciliation/archive/refs/heads/main.zip). Extract it, open a terminal at the repository root and use Node.js 24. This edition uses built-in Node modules and the bundled browser client.
